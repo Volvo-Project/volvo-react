@@ -1,5 +1,6 @@
+import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import productos from "../data/productos";
+import { obtenerProductos } from "../services/productosApi";
 
 const CATEGORIAS = [
   ["", "Ver Todo"],
@@ -59,6 +60,18 @@ function normalizar(texto) {
 
 function Producto() {
   const [searchParams, setSearchParams] = useSearchParams();
+  
+  const[productos, setProductos] = useState([]);
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    obtenerProductos()
+    .then((datos) => setProductos(datos))
+    .catch(() => setProductos([]))
+    .finally(() => setCargando(false));
+  },[]);
+
+
   const busqueda = searchParams.get("buscar") ?? "";
   const filtro = searchParams.get("filtro") ?? "";
   const paginaSolicitada = Number.parseInt(searchParams.get("pagina") ?? "1", 10);
@@ -68,7 +81,7 @@ function Producto() {
   // Un juego se muestra si coincide con la búsqueda Y con la categoría elegida.
   const productosFiltrados = productos.filter((producto) => {
     const dondeBuscar = normalizar(
-      `${producto.nombre} ${producto.id} ${producto.categoria} ${producto.genero}`,
+      `${producto.nombre} ${producto.codigo} ${producto.categoria} ${producto.genero}`,
     );
     return dondeBuscar.includes(termino) && (filtro === "" || producto.filtro === filtro);
   });
@@ -114,7 +127,7 @@ function Producto() {
       <section className="section trending catalogo">
         <div className="container">
           <h2 className="visually-hidden">Catálogo de juegos</h2>
-          {busqueda && (
+          {busqueda && !cargando && (
             <p className="busqueda-resultado">
               {productosFiltrados.length > 0 ? `Resultados para "${busqueda}"
               (${productosFiltrados.length})` : `No encontramos resultados para "${busqueda}"`}
@@ -154,6 +167,7 @@ function Producto() {
               </li>
             ))}
           </ul>
+          {cargando && <p className="busqueda-resultado">Cargando juegos...</p>}
           <div className="row trending-box">
             {productosDePagina.map((producto) => (
               <TarjetaCatalogo

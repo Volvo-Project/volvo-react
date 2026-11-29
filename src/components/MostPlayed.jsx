@@ -53,7 +53,7 @@ function MostPlayed() {
               id={juego.id}
               nombre={juego.nombre}
               categoria={juego.categoria}
-              imagen={juego.imagen}
+              imagen={juego.imagenHero}
             />
           ))}
         </div>
