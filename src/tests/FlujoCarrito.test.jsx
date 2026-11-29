@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import App from '../App'
 import { CarritoProvider } from '../context/CarritoContext'
 import { SesionProvider } from '../context/SesionContext'
-import productos from '../data/productos'
+import { productosApi as productos } from './apiFalsa'
 
 // Prueba de flujo completo: usa la App real (rutas + Header + proveedor)
 // y recorre lo mismo que haría una persona en el navegador.
@@ -27,9 +27,9 @@ describe('Flujo completo del carrito', () => {
     const { unmount } = montarApp('/producto')
 
     // 1. Desde el catálogo entra al detalle del juego
-    const tarjeta = screen.getByRole('heading', { name: juego.nombre }).closest('.item')
+    const tarjeta = (await screen.findByRole('heading', { name: juego.nombre })).closest('.item')
     await user.click(within(tarjeta).getAllByRole('link')[0])
-    expect(screen.getByRole('heading', { level: 1, name: juego.nombre })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: juego.nombre })).toBeInTheDocument()
 
     // 2. Agrega 2 unidades
     const cantidad = screen.getByLabelText('Cantidad a comprar')
