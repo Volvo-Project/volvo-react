@@ -1,14 +1,37 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useCarrito } from "../context/CarritoContext";
-import productos from "../data/productos";
+import { obtenerProductoPorId } from "../services/productosApi";
 import { Tab, Tabs } from "react-bootstrap";
 
 function DetalleProducto() {
   const { id } = useParams();
   const { agregar } = useCarrito();
   const [aviso, setAviso] = useState(null);
-  const producto = productos.find((p) => p.id === id);
+  const [producto, setProducto] = useState(null);
+  const [cargando, setCargando] = useState(true);
+
+  useEffect(() => {
+    setCargando(true);
+    obtenerProductoPorId(id)
+      .then((datos) => setProducto(datos))
+      .catch(() => setProducto(null))
+      .finally(() => setCargando(false));
+  }, [id]);
+
+  if(cargando){
+    return(
+      <div className="page-heading header-text">
+        <div className="container">
+          <div className="row">
+            <div className="col-lg-12">
+              <h1>Cargando...</h1>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   if (!producto) {
     return (
@@ -32,7 +55,10 @@ function DetalleProducto() {
     e.preventDefault(); // evita que el form recargue la página
     const cantidad = Number(e.target.elements.cantidad.value);
     if (!Number.isInteger(cantidad) || cantidad <= 0) {
-      setAviso({ tipo: "avisoerror", texto: "La cantidad debe ser un número entero mayor a 0" });
+      setAviso({
+        tipo: "avisoerror",
+        texto: "La cantidad debe ser un número entero mayor a 0",
+      });
       return;
     }
     agregar(producto, cantidad);
@@ -70,7 +96,9 @@ function DetalleProducto() {
             <div className="col-lg-6 align-self-center">
               <h4>{producto.nombre}</h4>
               <span className="price">
-                {producto.esGratis ? "Gratis" : `$${producto.precio.toLocaleString("es-CL")}`}
+                {producto.esGratis
+                  ? "Gratis"
+                  : `$${producto.precio.toLocaleString("es-CL")}`}
               </span>
               <p>{producto.descripcion}</p>
               <form noValidate onSubmit={manejarSubmit}>
@@ -94,16 +122,13 @@ function DetalleProducto() {
               {aviso && <p className={aviso.tipo}>{aviso.texto}</p>}
               <ul>
                 <li>
-                  <span>ID del Juego:</span>{" "}
-                  <span>{producto.idJuego}</span>
+                  <span>ID del Juego:</span> <span>{producto.codigo}</span>
                 </li>
                 <li>
-                  <span>Género:</span>{" "}
-                  <span>{producto.genero}</span>
+                  <span>Género:</span> <span>{producto.genero}</span>
                 </li>
                 <li>
-                  <span>Etiquetas:</span>{" "}
-                  <span>{producto.etiquetas}</span>
+                  <span>Etiquetas:</span> <span>{producto.etiquetas}</span>
                 </li>
               </ul>
             </div>
@@ -140,23 +165,38 @@ function DetalleProducto() {
               <div className="tabs-content">
                 <Tabs defaultActiveKey="descripcion">
                   <Tab eventKey="descripcion" title="Descripción">
-                    <p>Volvo Tienda de Videojuegos te trae este título con envío rápido y soporte postventa. Revisa los
-                      requisitos del sistema y las condiciones de la promoción antes de comprar.</p>
+                    <p>
+                      Volvo Tienda de Videojuegos te trae este título con envío
+                      rápido y soporte postventa. Revisa los requisitos del
+                      sistema y las condiciones de la promoción antes de
+                      comprar.
+                    </p>
                     <br />
-                    <p>Este producto cuenta con garantía de cambio ante fallas de activación y acceso a nuestra comunidad
-                      de jugadores para resolver dudas técnicas.</p>
+                    <p>
+                      Este producto cuenta con garantía de cambio ante fallas de
+                      activación y acceso a nuestra comunidad de jugadores para
+                      resolver dudas técnicas.
+                    </p>
                   </Tab>
-                  <Tab eventKey="opiniones"
-                    title={`Opiniones (${opiniones.length})`}>
-                    {opiniones.length === 0
-                      ? <p>Este producto todavía no tiene opiniones.</p>
-                      : opiniones.map((opinion) => {
-                        const estrellas = "★".repeat(opinion.nota) + "☆".repeat(5 - opinion.nota);
+                  <Tab
+                    eventKey="opiniones"
+                    title={`Opiniones (${opiniones.length})`}
+                  >
+                    {opiniones.length === 0 ? (
+                      <p>Este producto todavía no tiene opiniones.</p>
+                    ) : (
+                      opiniones.map((opinion) => {
+                        const estrellas =
+                          "★".repeat(opinion.nota) +
+                          "☆".repeat(5 - opinion.nota);
                         return (
                           <article key={opinion.autor} className="opinion">
                             <div className="opinion-cabecera">
                               <h5>{opinion.autor}</h5>
-                              <span className="opinion-estrellas" aria-label={`${opinion.nota} de 5 estrellas`}>
+                              <span
+                                className="opinion-estrellas"
+                                aria-label={`${opinion.nota} de 5 estrellas`}
+                              >
                                 {estrellas}
                               </span>
                             </div>
@@ -164,7 +204,7 @@ function DetalleProducto() {
                           </article>
                         );
                       })
-                    }
+                    )}
                   </Tab>
                 </Tabs>
               </div>
@@ -172,7 +212,6 @@ function DetalleProducto() {
           </div>
         </div>
       </div>
-
     </>
   );
 }

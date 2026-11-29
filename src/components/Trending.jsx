@@ -1,9 +1,8 @@
-import productos from "../data/productos";
+import {useEffect, useState} from "react";
 import { Link } from "react-router-dom";
+import { obtenerProductos } from "../services/productosApi";
 
-const idsTendencia = ["gta-6", "resident-evil-requiem", "blood-of-dawnwalker", "subnautica-2"];
-
-const tendencias = productos.filter((producto) => idsTendencia.includes(producto.id));
+const codigosTendencia = ["GTA6-20", "REQ-21", "DAWN-22", "SUB2-23"];
 
 function TarjetaTendencias({ id, nombre, imagen, posicion }) {
   return (
@@ -27,6 +26,15 @@ function TarjetaTendencias({ id, nombre, imagen, posicion }) {
 }
 
 function Trending() {
+
+  const[tendencias, setTendencias] = useState([]);
+
+  useEffect(() => {
+    obtenerProductos().then((productos) => setTendencias(productos.filter((p) =>
+    codigosTendencia.includes(p.codigo))),
+  ).catch(() => setTendencias([]));
+  },[]);
+
   return (
     <section className="section trending">
       <div className="container">

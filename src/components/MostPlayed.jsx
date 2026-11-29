@@ -1,17 +1,8 @@
-import productos from "../data/productos";
+import { useEffect, useState} from "react";
 import { Link } from "react-router-dom";
-const idsMasJugados = [
-  "warframe",
-  "pubg-battlegrounds",
-  "rocket-league",
-  "dead-by-daylight",
-  "brawlhalla",
-  "hollow-knight",
-];
+import { obtenerProductos } from "../services/productosApi";
 
-const masJugados = productos.filter((producto) =>
-  idsMasJugados.includes(producto.id),
-);
+const codigosMasJugados = ["WFRM-01", "PUBG-06", "RL-11", "DBD-13", "BRWL-14", "HK-16"];
 
 function TarjetaJuego({ id, nombre, categoria, imagen }) {
   return (
@@ -33,6 +24,14 @@ function TarjetaJuego({ id, nombre, categoria, imagen }) {
 }
 
 function MostPlayed() {
+
+  const[masJugados, setMasJugados] = useState([]);
+
+   useEffect(() => {
+      obtenerProductos().then((productos) => setMasJugados(productos.filter((p) =>
+      codigosMasJugados.includes(p.codigo))),
+    ).catch(() => setMasJugados([]));
+    },[]);
   return (
     <section className="section most-played">
       <div className="container">
@@ -54,7 +53,7 @@ function MostPlayed() {
               id={juego.id}
               nombre={juego.nombre}
               categoria={juego.categoria}
-              imagen={juego.imagenHero}
+              imagen={juego.imagen}
             />
           ))}
         </div>
