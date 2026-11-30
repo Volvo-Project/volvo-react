@@ -5,6 +5,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import Carrito from '../pages/Carrito'
 import { CarritoProvider } from '../context/CarritoContext'
 import { SesionProvider } from '../context/SesionContext'
+import { guardarSesionFalsa } from './sesionFalsa'
 
 const guardar = (items) => localStorage.setItem('carrito', JSON.stringify(items))
 const renderizar = () =>
@@ -80,7 +81,7 @@ describe('Página Carrito', () => {
 
   it('Finalizar compra con sesión iniciada agradece y vacía el carrito', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('usuarioSesion', JSON.stringify({ nombre: 'Ana Pérez', correo: 'ana@gmail.com', rol: 'Cliente' }))
+    guardarSesionFalsa({ nombre: 'Ana Pérez' })
     guardar(dosJuegos)
     renderizar()
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }))

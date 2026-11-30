@@ -32,7 +32,7 @@ describe('Flujo de compra con login', () => {
     await user.type(screen.getByLabelText('Correo'), 'ana@gmail.com')
     await user.type(screen.getByLabelText('Contraseña'), '1234')
     await user.click(screen.getByRole('button', { name: 'Ingresar' }))
-    expect(screen.getByRole('heading', { level: 1, name: 'Carrito de Compras' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { level: 1, name: 'Carrito de Compras' })).toBeInTheDocument()
     expect(screen.getByText('Juego A')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Cerrar sesión (Ana)' })).toBeInTheDocument()
 

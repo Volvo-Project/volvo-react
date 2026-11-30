@@ -4,6 +4,8 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 import Login from '../pages/Login'
 import { SesionProvider } from '../context/SesionContext'
+import { guardarSesionFalsa } from './sesionFalsa'
+import { loginApi } from '../services/authApi'
 
 const usuario = { nombre: 'Ana', correo: 'ana@gmail.com', contrasena: '1234', rol: 'Cliente' }
 
@@ -55,7 +57,7 @@ describe('Página Login', () => {
     await user.type(correo(), 'nadie@gmail.com')
     await user.type(contrasena(), '1234')
     await user.click(ingresar())
-    expect(screen.getByRole('alert')).toHaveTextContent('El correo o la contraseña no son correctos')
+    expect(await screen.findByRole('alert')).toHaveTextContent('El correo o la contraseña no son correctos')
     expect(localStorage.getItem('usuarioSesion')).toBeNull()
   })
 
@@ -66,8 +68,8 @@ describe('Página Login', () => {
     await user.type(correo(), 'ana@gmail.com')
     await user.type(contrasena(), '1234')
     await user.click(ingresar())
-    expect(screen.getByText('Página de inicio')).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('usuarioSesion')).nombre).toBe('Ana')
+    expect(await screen.findByText('Página de inicio')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('usuarioSesion')).usuario.nombre).toBe('Ana')
   })
 
   it('si venía del carrito, después de iniciar sesión vuelve al carrito', async () => {
@@ -78,11 +80,21 @@ describe('Página Login', () => {
     await user.type(correo(), 'ana@gmail.com')
     await user.type(contrasena(), '1234')
     await user.click(ingresar())
-    expect(screen.getByText('Página del carrito')).toBeInTheDocument()
+    expect(await screen.findByText('Página del carrito')).toBeInTheDocument()
+  })
+
+  it('mientras espera al servidor deshabilita el botón', async () => {
+    const user = userEvent.setup()
+    loginApi.mockImplementationOnce(() => new Promise(() => {}))
+    renderizar()
+    await user.type(correo(), 'ana@gmail.com')
+    await user.type(contrasena(), '1234')
+    await user.click(ingresar())
+    expect(screen.getByRole('button', { name: 'Ingresando...' })).toBeDisabled()
   })
 
   it('si ya hay sesión, /login redirige sin mostrar el formulario', () => {
-    localStorage.setItem('usuarioSesion', JSON.stringify({ nombre: 'Ana', correo: 'ana@gmail.com', rol: 'Cliente' }))
+    guardarSesionFalsa({ nombre: 'Ana' })
     renderizar()
     expect(screen.getByText('Página de inicio')).toBeInTheDocument()
   })
