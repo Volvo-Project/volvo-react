@@ -8,6 +8,7 @@ Tienda de videojuegos hecha en React. Es la migración de [volvo-web](https://gi
 - React Router (navegación entre páginas)
 - Bootstrap 5 y react-bootstrap (diseño responsivo)
 - Vitest + Testing Library (pruebas unitarias)
+- axios (conexión con los microservicios) y JWT para la sesión
 
 ## Cómo ejecutarlo
 
@@ -52,6 +53,25 @@ src/
 | `/contacto` | Formulario de contacto |
 | `/nosotros` | Sobre nosotros |
 | `/blogs` y `/blogs/:id` | Blogs |
+| `/perfil` | Mi cuenta (requiere sesión) |
+| `/admin` | Panel de administración (solo rol ADMIN) |
+
+## Autenticación (JWT)
+
+- El login y el registro llaman a **auth-service** (`/api/v1/auth`). El login devuelve un
+  `token` (30 min) y un `refreshToken` (7 días), que se guardan en `localStorage` con los datos
+  públicos del usuario (nunca la contraseña). Así la sesión sobrevive a una recarga de página.
+- `src/services/http.js` crea los clientes **axios**. Un interceptor agrega
+  `Authorization: Bearer <token>` a cada petición; si el backend responde 401, renueva el token con
+  `/auth/refresh` y repite la petición. Si la renovación falla, se cierra la sesión.
+- `RutaProtegida` restringe páginas: sin sesión manda al login y, si la ruta exige un rol
+  (`roles={["ADMIN"]}`), muestra "Acceso denegado". El link "Admin" del menú solo lo ven los ADMIN.
+- La restricción del front es de interfaz; el backend vuelve a validar el token y el rol
+  (`@PreAuthorize`) en cada endpoint protegido.
+
+Variables de entorno: ver `.env.example` (`VITE_API_BASE_URL` y `VITE_API_AUTH_URL`).
+
+Usuarios de prueba (creados por auth-service): `admin@duoc.cl` / `Admin1234` y `cliente@duoc.cl` / `Cliente123`.
 
 ## Autores
 
