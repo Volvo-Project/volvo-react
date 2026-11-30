@@ -12,6 +12,9 @@ import Nosotros from "./pages/Nosotros.jsx";
 import Blogs from "./pages/Blogs.jsx";
 import BlogDetalle from "./pages/BlogDetalle.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
+import Perfil from "./pages/Perfil.jsx";
+import Admin from "./pages/Admin.jsx";
+import RutaProtegida from "./components/RutaProtegida.jsx";
 
 function App() {
   return (
@@ -29,6 +32,23 @@ function App() {
           <Route path="/nosotros" element={<Nosotros />} />
           <Route path="/blogs" element={<Blogs />} />
           <Route path="/blogs/:id" element={<BlogDetalle />} />
+          {/* Rutas privadas: necesitan sesión (y rol, en el caso de /admin) */}
+          <Route
+            path="/perfil"
+            element={
+              <RutaProtegida>
+                <Perfil />
+              </RutaProtegida>
+            }
+          />
+          <Route
+            path="/admin"
+            element={
+              <RutaProtegida roles={["ADMIN"]}>
+                <Admin />
+              </RutaProtegida>
+            }
+          />
           <Route path="*" element={<NoEncontrada />} />
         </Routes>
       </main>
