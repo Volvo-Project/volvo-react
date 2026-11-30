@@ -7,7 +7,7 @@ function Header() {
   const [conFondo, setConFondo] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { totalItems } = useCarrito();
-  const { sesion, cerrarSesion } = useSesion();
+  const { sesion, esAdmin, cerrarSesion } = useSesion();
   const navigate = useNavigate();
 
   function salir(e) {
@@ -60,11 +60,22 @@ function Header() {
                   <Link to="/contacto">Contacto</Link>
                 </li>
                 {sesion ? (
-                  <li>
-                    <a href="/" onClick={salir}>
-                      Cerrar sesión ({sesion.nombre.split(" ")[0]})
-                    </a>
-                  </li>
+                  <>
+                    {/* El link al panel solo se muestra a los ADMIN */}
+                    {esAdmin && (
+                      <li>
+                        <Link to="/admin">Admin</Link>
+                      </li>
+                    )}
+                    <li>
+                      <Link to="/perfil">Mi cuenta</Link>
+                    </li>
+                    <li>
+                      <a href="/" onClick={salir}>
+                        Cerrar sesión ({sesion.nombre.split(" ")[0]})
+                      </a>
+                    </li>
+                  </>
                 ) : (
                   <>
                     <li>

@@ -5,6 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import Header from '../components/Header'
 import { CarritoProvider } from '../context/CarritoContext'
 import { SesionProvider } from '../context/SesionContext'
+import { guardarSesionFalsa } from './sesionFalsa'
 
 
 beforeAll(() => {
@@ -77,7 +78,7 @@ describe('Header', () => {
   })
 
   it('con sesión muestra Cerrar sesión con el nombre y oculta Registrarse', () => {
-    localStorage.setItem('usuarioSesion', JSON.stringify({ nombre: 'Ana Pérez', correo: 'ana@gmail.com', rol: 'Cliente' }))
+    guardarSesionFalsa({ nombre: 'Ana Pérez' })
     renderizarHeader()
     expect(screen.getByRole('link', { name: 'Cerrar sesión (Ana)' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Registrarse' })).not.toBeInTheDocument()
@@ -86,10 +87,23 @@ describe('Header', () => {
 
   it('al cerrar sesión se borra de localStorage y vuelve el menú de visitante', async () => {
     const user = userEvent.setup()
-    localStorage.setItem('usuarioSesion', JSON.stringify({ nombre: 'Ana Pérez', correo: 'ana@gmail.com', rol: 'Cliente' }))
+    guardarSesionFalsa({ nombre: 'Ana Pérez' })
     renderizarHeader()
     await user.click(screen.getByRole('link', { name: 'Cerrar sesión (Ana)' }))
     expect(localStorage.getItem('usuarioSesion')).toBeNull()
     expect(screen.getByRole('link', { name: 'Iniciar sesión' })).toBeInTheDocument()
+  })
+
+  it('a un CLIENTE le muestra Mi cuenta pero NO el link Admin', () => {
+    guardarSesionFalsa({ nombre: 'Ana Pérez', rol: 'CLIENTE' })
+    renderizarHeader()
+    expect(screen.getByRole('link', { name: 'Mi cuenta' })).toHaveAttribute('href', '/perfil')
+    expect(screen.queryByRole('link', { name: 'Admin' })).not.toBeInTheDocument()
+  })
+
+  it('a un ADMIN le muestra el link al panel de administración', () => {
+    guardarSesionFalsa({ nombre: 'Admin Volvo', rol: 'ADMIN' })
+    renderizarHeader()
+    expect(screen.getByRole('link', { name: 'Admin' })).toHaveAttribute('href', '/admin')
   })
 })
