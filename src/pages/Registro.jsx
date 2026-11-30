@@ -13,16 +13,19 @@ function Registro() {
   const form = useFormulario(INICIAL, validarRegistro);
   const [errorRegistro, setErrorRegistro] = useState("");
   const [creada, setCreada] = useState(false);
+  const [enviando, setEnviando] = useState(false);
 
   if (sesion) {
     return <Navigate to="/" replace />;
   }
 
-  function manejarSubmit(e) {
+  async function manejarSubmit(e) {
     e.preventDefault();
     if (!form.intentarEnvio()) return;
     const { nombre, correo, contrasena } = form.valores;
-    const resultado = registrar({ nombre, correo, contrasena });
+    setEnviando(true);
+    const resultado = await registrar({ nombre, correo, contrasena });
+    setEnviando(false);
     if (!resultado.ok) {
       setErrorRegistro(resultado.error);
       setCreada(false);
@@ -102,8 +105,8 @@ function Registro() {
             onChange={alCambiar}
             onBlur={form.manejarBlur}
           />
-          <button type="submit" className="btn btn-primary w-100">
-            Registrarse
+          <button type="submit" className="btn btn-primary w-100" disabled={enviando}>
+            {enviando ? "Creando cuenta..." : "Registrarse"}
           </button>
           {errorRegistro && (
             <p className="avisoerror mt-3 text-center" role="alert">

@@ -1,56 +1,71 @@
-import { createContext, useContext, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
+import { loginApi, registroApi } from "../services/authApi";
+import { mensajeError } from "../utils/mensajeError";
+import {
+  EVENTO_SESION_EXPIRADA,
+  borrarSesion,
+  guardarSesion,
+  leerSesion,
+} from "../utils/tokenStorage";
 
-// Igual que el carrito: un Context para que Header, Login y Carrito compartan la sesión.
-// Usa las mismas claves de localStorage que la versión HTML (volvo-web).
+// Sesión compartida por Header, Login, Carrito y las rutas protegidas.
+// Ahora los usuarios viven en auth-service: el front solo guarda el JWT que devuelve el login.
 const SesionContext = createContext(null);
-const CLAVE_USUARIOS = "usuarios";
-const CLAVE_SESION = "usuarioSesion";
-
-function leer(clave, porDefecto) {
-  try {
-    return JSON.parse(localStorage.getItem(clave)) ?? porDefecto;
-  } catch {
-    return porDefecto;
-  }
-}
 
 export function SesionProvider({ children }) {
-  // null = nadie ha iniciado sesión. Se recupera de localStorage al cargar la página.
-  const [sesion, setSesion] = useState(() => leer(CLAVE_SESION, null));
+  // Al recargar la página se recupera la sesión de localStorage (si el refresh token sigue vigente)
+  const [datos, setDatos] = useState(() => leerSesion());
+  const sesion = datos?.usuario ?? null; // { id, nombre, correo, rol }
 
-  function registrar({ nombre, correo, contrasena }) {
-    const usuarios = leer(CLAVE_USUARIOS, []);
-    const correoLimpio = correo.trim().toLowerCase();
-    if (usuarios.some((u) => u.correo === correoLimpio)) {
-      return { ok: false, error: "Este correo ya está registrado" };
+  // Si el interceptor de axios no pudo renovar el token, se cierra la sesión en pantalla
+  useEffect(() => {
+    const alExpirar = () => setDatos(null);
+    window.addEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+    return () => window.removeEventListener(EVENTO_SESION_EXPIRADA, alExpirar);
+  }, []);
+
+  async function registrar({ nombre, correo, contrasena }) {
+    try {
+      await registroApi({ nombre: nombre.trim(), correo: correo.trim().toLowerCase(), contrasena });
+      return { ok: true };
+    } catch (error) {
+      if (error.response?.status === 409) return { ok: false, error: "Este correo ya está registrado" };
+      return { ok: false, error: mensajeError(error, "No se pudo crear la cuenta") };
     }
-    const nuevo = { nombre: nombre.trim(), correo: correoLimpio, contrasena, rol: "Cliente" };
-    localStorage.setItem(CLAVE_USUARIOS, JSON.stringify([...usuarios, nuevo]));
-    return { ok: true };
   }
 
-  function iniciarSesion(correo, contrasena) {
-    const correoLimpio = correo.trim().toLowerCase();
-    const usuario = leer(CLAVE_USUARIOS, []).find(
-      (u) => u.correo === correoLimpio && u.contrasena === contrasena,
-    );
-    if (!usuario) {
-      return { ok: false, error: "El correo o la contraseña no son correctos" };
+  async function iniciarSesion(correo, contrasena) {
+    try {
+      const respuesta = await loginApi(correo.trim().toLowerCase(), contrasena);
+      // La contraseña NO se guarda: solo los tokens y los datos públicos del usuario
+      const nueva = {
+        token: respuesta.token,
+        refreshToken: respuesta.refreshToken,
+        usuario: respuesta.usuario,
+      };
+      guardarSesion(nueva);
+      setDatos(nueva);
+      return { ok: true };
+    } catch (error) {
+      if (error.response?.status === 401) {
+        return { ok: false, error: "El correo o la contraseña no son correctos" };
+      }
+      return { ok: false, error: mensajeError(error, "No se pudo iniciar sesión") };
     }
-    // En la sesión NO se guarda la contraseña.
-    const nueva = { nombre: usuario.nombre, correo: usuario.correo, rol: usuario.rol };
-    localStorage.setItem(CLAVE_SESION, JSON.stringify(nueva));
-    setSesion(nueva);
-    return { ok: true };
   }
 
   function cerrarSesion() {
-    localStorage.removeItem(CLAVE_SESION);
-    setSesion(null);
+    borrarSesion();
+    setDatos(null);
   }
 
+  const tieneRol = (...roles) => !!sesion && roles.includes(sesion.rol);
+  const esAdmin = tieneRol("ADMIN");
+
   return (
-    <SesionContext.Provider value={{ sesion, registrar, iniciarSesion, cerrarSesion }}>
+    <SesionContext.Provider
+      value={{ sesion, esAdmin, tieneRol, registrar, iniciarSesion, cerrarSesion }}
+    >
       {children}
     </SesionContext.Provider>
   );

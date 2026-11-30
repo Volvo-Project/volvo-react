@@ -14,17 +14,24 @@ function Login() {
   const volverA = location.state?.volverA ?? "/";
   const form = useFormulario(INICIAL, validarLogin);
   const [errorLogin, setErrorLogin] = useState("");
+  const [enviando, setEnviando] = useState(false);
 
   // Ya hay sesión (recién iniciada o de antes): no tiene sentido mostrar el formulario.
   if (sesion) {
     return <Navigate to={volverA} replace />;
   }
 
-  function manejarSubmit(e) {
+  // El login ahora va al backend (auth-service), por eso es async
+  async function manejarSubmit(e) {
     e.preventDefault();
     if (!form.intentarEnvio()) return;
-    const resultado = iniciarSesion(form.valores.correo, form.valores.contrasena);
-    if (!resultado.ok) setErrorLogin(resultado.error);
+    setEnviando(true);
+    const resultado = await iniciarSesion(form.valores.correo, form.valores.contrasena);
+    if (!resultado.ok) {
+      setErrorLogin(resultado.error);
+      setEnviando(false);
+    }
+    // Si salió bien, "sesion" cambia y el <Navigate> de arriba redirige
   }
 
   return (
@@ -80,8 +87,8 @@ function Login() {
             }}
             onBlur={form.manejarBlur}
           />
-          <button type="submit" className="btn btn-primary w-100">
-            Ingresar
+          <button type="submit" className="btn btn-primary w-100" disabled={enviando}>
+            {enviando ? "Ingresando..." : "Ingresar"}
           </button>
           {errorLogin && (
             <p className="avisoerror mt-3 text-center" role="alert">
