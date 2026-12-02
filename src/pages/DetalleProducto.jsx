@@ -61,8 +61,16 @@ function DetalleProducto() {
       });
       return;
     }
-    agregar(producto, cantidad);
-    setAviso({ tipo: "aviso", texto: "Producto agregado al carrito" });
+    // Sin sesión responde al tiro; con sesión es una promesa (carrito-service valida el stock)
+    const mostrar = (resultado) =>
+      setAviso(
+        resultado.ok
+          ? { tipo: "aviso", texto: "Producto agregado al carrito" }
+          : { tipo: "avisoerror", texto: resultado.error },
+      );
+    const resultado = agregar(producto, cantidad);
+    if (resultado instanceof Promise) resultado.then(mostrar);
+    else mostrar(resultado);
   }
 
   return (

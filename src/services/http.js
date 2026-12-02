@@ -10,6 +10,7 @@ import {
 // Cada microservicio tiene su propia URL (ver .env.example).
 export const URL_AUTH = import.meta.env.VITE_API_AUTH_URL;
 export const URL_PRODUCTOS = import.meta.env.VITE_API_BASE_URL;
+export const URL_CARRITO = import.meta.env.VITE_API_CARRITO_URL;
 
 // Si varias peticiones reciben 401 al mismo tiempo, se renueva el token una sola vez
 let renovacionEnCurso = null;
@@ -64,3 +65,4 @@ export function crearCliente(baseURL) {
 
 export const apiUsuarios = crearCliente(URL_AUTH);
 export const apiProductos = crearCliente(URL_PRODUCTOS);
+export const apiCarrito = crearCliente(URL_CARRITO);

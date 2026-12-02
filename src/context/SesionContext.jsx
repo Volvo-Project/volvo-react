@@ -71,6 +71,12 @@ export function SesionProvider({ children }) {
   );
 }
 
+// Igual que useSesion, pero devuelve null si no hay <SesionProvider> (lo usa CarritoProvider,
+// que también funciona solo, sin sesión, por ejemplo en algunas pruebas).
+export function useSesionOpcional() {
+  return useContext(SesionContext);
+}
+
 export function useSesion() {
   const contexto = useContext(SesionContext);
   if (!contexto) {

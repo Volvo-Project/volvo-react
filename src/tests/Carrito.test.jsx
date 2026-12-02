@@ -82,11 +82,16 @@ describe('Página Carrito', () => {
   it('Finalizar compra con sesión iniciada agradece y vacía el carrito', async () => {
     const user = userEvent.setup()
     guardarSesionFalsa({ nombre: 'Ana Pérez' })
-    guardar(dosJuegos)
+    // Con sesión el carrito vive en carrito-service (backend falso de setupTests)
+    localStorage.setItem('carritoServidor', JSON.stringify([
+      { productoId: 1, nombreProducto: 'Juego A', precioUnitario: 10000, cantidad: 2 },
+    ]))
     renderizar()
+    expect(await screen.findByText('Juego A')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Finalizar compra' }))
-    expect(screen.getByText('Gracias por tu compra')).toBeInTheDocument()
-    expect(JSON.parse(localStorage.getItem('carrito'))).toEqual([])
+    expect(await screen.findByText('Gracias por tu compra')).toBeInTheDocument()
+    expect(JSON.parse(localStorage.getItem('carritoServidor'))).toEqual([])
+    expect(screen.getByText(/tu carrito está vacío/i)).toBeInTheDocument()
   })
 
   it('Finalizar compra con el carrito vacío muestra error', async () => {

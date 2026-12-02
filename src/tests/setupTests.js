@@ -57,6 +57,79 @@ vi.mock('../services/adminApi', () => ({
   eliminarProducto: vi.fn(async () => {}),
 }))
 
+// Backend de carrito falso: las pruebas no llaman a carrito-service.
+// Guarda los items en localStorage("carritoServidor") y responde como la API real:
+// 404 si el producto no existe en el catálogo, 409 si no alcanza el stock, 400 si está vacío al confirmar.
+// El stock de cada producto se puede fijar en localStorage("stockServidor") ({ "1": 2 }); por defecto 100.
+vi.mock('../services/carritoApi', async () => {
+  const { productosApi } = await import('./apiFalsa')
+  const leer = () => JSON.parse(localStorage.getItem('carritoServidor') ?? '[]')
+  const guardar = (items) => localStorage.setItem('carritoServidor', JSON.stringify(items))
+  const stockDe = (id) => JSON.parse(localStorage.getItem('stockServidor') ?? '{}')[id] ?? 100
+  const errorHttp = (status, ERROR) =>
+    Object.assign(new Error(ERROR), { request: {}, response: { status, data: { ERROR } } })
+  const respuesta = () => {
+    const items = leer().map((i) => ({ ...i, subtotal: i.precioUnitario * i.cantidad }))
+    return {
+      id: 1,
+      usuarioId: 1,
+      items,
+      totalItems: items.reduce((s, i) => s + i.cantidad, 0),
+      total: items.reduce((s, i) => s + i.subtotal, 0),
+      fechaActualizacion: new Date().toISOString(),
+    }
+  }
+  const validarStock = (producto, cantidad) => {
+    const disponible = stockDe(producto.id)
+    if (cantidad > disponible) {
+      throw errorHttp(409, `STOCK INSUFICIENTE PARA: ${producto.nombre.toUpperCase()}, DISPONIBLE: ${disponible}, SOLICITADO: ${cantidad}`)
+    }
+  }
+  const buscarProducto = (id) => {
+    const producto = productosApi.find((p) => p.id === Number(id))
+    if (!producto) throw errorHttp(404, `PRODUCTO CON EL ID ${id} NO ENCONTRADO`)
+    return producto
+  }
+
+  return {
+    obtenerCarritoApi: vi.fn(async () => respuesta()),
+    agregarItemApi: vi.fn(async (productoId, cantidad) => {
+      const producto = buscarProducto(productoId)
+      const items = leer()
+      const existente = items.find((i) => i.productoId === producto.id)
+      validarStock(producto, (existente?.cantidad ?? 0) + cantidad)
+      if (existente) existente.cantidad += cantidad
+      else items.push({ productoId: producto.id, nombreProducto: producto.nombre, precioUnitario: producto.precio, cantidad })
+      guardar(items)
+      return respuesta()
+    }),
+    actualizarCantidadApi: vi.fn(async (productoId, cantidad) => {
+      const items = leer()
+      const item = items.find((i) => i.productoId === Number(productoId))
+      if (!item) throw errorHttp(404, `PRODUCTO EN EL CARRITO CON EL ID ${productoId} NO ENCONTRADO`)
+      validarStock(buscarProducto(productoId), cantidad)
+      item.cantidad = cantidad
+      guardar(items)
+      return respuesta()
+    }),
+    eliminarItemApi: vi.fn(async (productoId) => {
+      guardar(leer().filter((i) => i.productoId !== Number(productoId)))
+      return respuesta()
+    }),
+    vaciarCarritoApi: vi.fn(async () => {
+      guardar([])
+      return respuesta()
+    }),
+    confirmarCompraApi: vi.fn(async () => {
+      const compra = respuesta()
+      if (compra.items.length === 0) throw errorHttp(400, 'EL CARRITO ESTÁ VACÍO, NO HAY NADA QUE CONFIRMAR')
+      for (const i of leer()) validarStock(buscarProducto(i.productoId), i.cantidad)
+      guardar([])
+      return compra
+    }),
+  }
+})
+
 afterEach(() => {
   cleanup()
   localStorage.clear()
