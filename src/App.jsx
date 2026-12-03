@@ -13,6 +13,7 @@ import Blogs from "./pages/Blogs.jsx";
 import BlogDetalle from "./pages/BlogDetalle.jsx";
 import NoEncontrada from "./pages/NoEncontrada.jsx";
 import Perfil from "./pages/Perfil.jsx";
+import Ordenes from "./pages/Ordenes.jsx";
 import Admin from "./pages/Admin.jsx";
 import RutaProtegida from "./components/RutaProtegida.jsx";
 
@@ -46,6 +47,15 @@ function App() {
             element={
               <RutaProtegida roles={["ADMIN"]}>
                 <Admin />
+              </RutaProtegida>
+            }
+          />
+          {/* Vista del vendedor: órdenes de compra (carrito-service) */}
+          <Route
+            path="/ordenes"
+            element={
+              <RutaProtegida roles={["VENDEDOR", "ADMIN"]}>
+                <Ordenes />
               </RutaProtegida>
             }
           />

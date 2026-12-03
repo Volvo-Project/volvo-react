@@ -12,6 +12,7 @@ function Carrito() {
   const navigate = useNavigate();
   const [mensaje, setMensaje] = useState(null);
   const [comprando, setComprando] = useState(false);
+  const [orden, setOrden] = useState(null); // la orden que creó carrito-service al confirmar
 
   async function finalizarCompra() {
     if (items.length === 0) {
@@ -36,6 +37,7 @@ function Carrito() {
     setComprando(false);
     if (resultado.ok) {
       setMensaje({ tipo: "aviso", texto: "Gracias por tu compra" });
+      setOrden(resultado.compra);
     } else {
       setMensaje({ tipo: "avisoerror", texto: resultado.error });
     }
@@ -138,6 +140,12 @@ function Carrito() {
               {/* error: lo que respondió carrito-service (sin stock, producto no existe, servicio caído) */}
               {error && <p className="avisoerror">{error}</p>}
               {mensaje && <p className={mensaje.tipo}>{mensaje.texto}</p>}
+              {orden?.id && (
+                <p className="cart-summary-nota">
+                  Tu número de orden es <strong>#{orden.id}</strong>.{" "}
+                  <Link to="/perfil">Ver mis compras</Link>
+                </p>
+              )}
             </aside>
           </div>
         </div>

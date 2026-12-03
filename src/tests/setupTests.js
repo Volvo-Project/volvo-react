@@ -124,8 +124,39 @@ vi.mock('../services/carritoApi', async () => {
       const compra = respuesta()
       if (compra.items.length === 0) throw errorHttp(400, 'EL CARRITO ESTÁ VACÍO, NO HAY NADA QUE CONFIRMAR')
       for (const i of leer()) validarStock(buscarProducto(i.productoId), i.cantidad)
+      // Igual que carrito-service: crea la orden (boleta) y vacía el carrito
+      const ordenes = JSON.parse(localStorage.getItem('ordenesServidor') ?? '[]')
+      const orden = {
+        id: ordenes.length + 1,
+        usuarioId: 1,
+        correoUsuario: 'ana@gmail.com',
+        nombreUsuario: 'Ana Pérez',
+        fecha: new Date().toISOString(),
+        totalItems: compra.totalItems,
+        total: compra.total,
+        detalles: compra.items,
+      }
+      localStorage.setItem('ordenesServidor', JSON.stringify([orden, ...ordenes]))
       guardar([])
-      return compra
+      return orden
+    }),
+  }
+})
+
+// Órdenes falsas: las que creó confirmarCompraApi, guardadas en localStorage("ordenesServidor")
+vi.mock('../services/ordenesApi', () => {
+  const leer = () => JSON.parse(localStorage.getItem('ordenesServidor') ?? '[]')
+  const usuarioSesion = () => JSON.parse(localStorage.getItem('usuarioSesion') ?? 'null')?.usuario
+  return {
+    listarOrdenesApi: vi.fn(async () => leer()),
+    misComprasApi: vi.fn(async () => leer().filter((o) => o.usuarioId === (usuarioSesion()?.id ?? 1))),
+    obtenerOrdenApi: vi.fn(async (id) => {
+      const orden = leer().find((o) => o.id === Number(id))
+      if (!orden) {
+        const ERROR = `ORDEN CON EL ID ${id} NO ENCONTRADO`
+        throw Object.assign(new Error(ERROR), { request: {}, response: { status: 404, data: { ERROR } } })
+      }
+      return orden
     }),
   }
 })

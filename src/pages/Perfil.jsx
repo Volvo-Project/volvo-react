@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useSesion } from "../context/SesionContext";
 import { perfilApi } from "../services/authApi";
 import { mensajeError } from "../utils/mensajeError";
+import MisCompras from "../components/MisCompras";
 
 const NOMBRE_ROL = { ADMIN: "Administrador", VENDEDOR: "Vendedor", CLIENTE: "Cliente" };
 
@@ -37,7 +38,7 @@ function Perfil() {
         </div>
       </div>
 
-      <div className="container py-5 d-flex justify-content-center">
+      <div className="container py-5 d-flex flex-column align-items-center gap-4">
         <div className="p-4 shadow rounded" style={{ maxWidth: "400px", width: "100%" }}>
           <p>
             <strong>Nombre:</strong> {datos.nombre}
@@ -59,6 +60,12 @@ function Perfil() {
             </p>
           )}
         </div>
+        {/* Solo quien compra (CLIENTE o ADMIN) tiene historial de compras en carrito-service */}
+        {["CLIENTE", "ADMIN"].includes(sesion.rol) && (
+          <div style={{ maxWidth: "720px", width: "100%" }}>
+            <MisCompras />
+          </div>
+        )}
       </div>
     </>
   );

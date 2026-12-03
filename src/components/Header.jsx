@@ -7,7 +7,7 @@ function Header() {
   const [conFondo, setConFondo] = useState(false);
   const [menuAbierto, setMenuAbierto] = useState(false);
   const { totalItems } = useCarrito();
-  const { sesion, esAdmin, cerrarSesion } = useSesion();
+  const { sesion, esAdmin, tieneRol, cerrarSesion } = useSesion();
   const navigate = useNavigate();
 
   function salir(e) {
@@ -65,6 +65,12 @@ function Header() {
                     {esAdmin && (
                       <li>
                         <Link to="/admin">Admin</Link>
+                      </li>
+                    )}
+                    {/* Las órdenes las ven el vendedor y el admin */}
+                    {tieneRol("VENDEDOR", "ADMIN") && (
+                      <li>
+                        <Link to="/ordenes">Órdenes</Link>
                       </li>
                     )}
                     <li>
